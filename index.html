@@ -51,6 +51,7 @@
   <textarea name="access-individuals"></textarea>
   <textarea name="instrument-6-3a"></textarea>
   <textarea name="acknowledgements"></textarea>
+  <textarea name="signature-png"></textarea>
 </form>
 
 <div class="app" style="min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:48px 24px 80px;box-sizing:border-box;">
@@ -81,7 +82,7 @@
   function save(o){ try { localStorage.setItem(KEY, JSON.stringify(o)); } catch(e){} }
   var state = load();
   var step = (state.accepted && state.accepted['agreement-version']===A.version) ? 4 : 1;
-  var kind = 'individual';
+  var kind = 'individual', hasSig = false, sigCanvas = null;
   var stepsBar = document.getElementById('stepsBar');
   var panel = document.getElementById('panel');
   var SERIF = "font-family:'Cormorant Garamond',serif;font-weight:400;";
@@ -159,6 +160,11 @@
         '<div style="margin-top:26px;"><div class="flabel">Acknowledgements</div>'+
         ACKS.map(function(t,i){ return '<label class="check" style="margin-top:8px;"><input type="checkbox" class="ack" data-i="'+i+'"><span>'+esc(t)+'</span></label>'; }).join('')+'</div>'+
         '<div style="margin-top:24px;"><div class="flabel">Type your full name</div><input class="field" id="fTyped" placeholder="Full name of the individual accepting" autocomplete="off"></div>'+
+        '<div style="margin-top:22px;"><div style="display:flex;justify-content:space-between;align-items:baseline;"><div class="flabel">Signature. Sign in the box below</div>'+
+        '<button id="sigClear" type="button" style="background:none;border:none;color:#D95700;font:600 12px Archivo;cursor:pointer;letter-spacing:0.08em;text-transform:uppercase;">Clear</button></div>'+
+        '<div style="border:1px solid #C9CBB4;background:#fff;position:relative;"><canvas id="sig" width="1400" height="320" style="width:100%;height:160px;display:block;touch-action:none;cursor:crosshair;"></canvas>'+
+        '<div style="position:absolute;left:24px;right:24px;bottom:34px;border-bottom:1px solid #C9CBB4;pointer-events:none;"></div>'+
+        '<div id="sigHint" style="position:absolute;left:24px;bottom:12px;font-size:11px;color:#9A9A8C;pointer-events:none;">Draw your signature here with mouse, finger or stylus</div></div></div>'+
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:22px;gap:16px;flex-wrap:wrap;">'+
         '<div style="font-size:13px;color:#9A9A8C;">Version '+esc(A.version)+' · '+today()+'</div>'+
         '<button class="btn orange" id="signGo" type="button">I accept</button></div>'+
@@ -170,6 +176,15 @@
         document.getElementById('nameLabel').textContent = k==='entity'?'Name of the individual accepting':'Recipient full legal name'; }
       kInd.onclick=function(){setKind('individual');}; kEnt.onclick=function(){setKind('entity');};
       cap.onchange=function(){ document.getElementById('rowAdv').style.display = cap.value.indexOf('Adviser')===0?'block':'none'; };
+      sigCanvas = document.getElementById('sig'); hasSig=false;
+      var sctx0=sigCanvas.getContext('2d'); sctx0.lineWidth=3.5; sctx0.lineCap='round'; sctx0.lineJoin='round'; sctx0.strokeStyle='#12233b';
+      var drawing=false;
+      function pos(e){ var r=sigCanvas.getBoundingClientRect(); var p=e.touches?e.touches[0]:e;
+        return {x:(p.clientX-r.left)*(sigCanvas.width/r.width), y:(p.clientY-r.top)*(sigCanvas.height/r.height)}; }
+      sigCanvas.addEventListener('pointerdown',function(e){ e.preventDefault(); drawing=true; var p=pos(e); sctx0.beginPath(); sctx0.moveTo(p.x,p.y); sctx0.lineTo(p.x+0.1,p.y); sctx0.stroke(); hasSig=true; document.getElementById('sigHint').style.display='none'; });
+      sigCanvas.addEventListener('pointermove',function(e){ if(!drawing)return; e.preventDefault(); var p=pos(e); sctx0.lineTo(p.x,p.y); sctx0.stroke(); });
+      window.addEventListener('pointerup',function(){ drawing=false; });
+      document.getElementById('sigClear').onclick=function(){ sctx0.clearRect(0,0,sigCanvas.width,sigCanvas.height); hasSig=false; document.getElementById('sigHint').style.display='block'; };
       document.getElementById('signGo').onclick=function(){
         var isEnt = kind==='entity', isAdv = cap.value.indexOf('Adviser')===0;
         var v = function(id){ return document.getElementById(id).value.trim(); };
@@ -192,6 +207,7 @@
         if (acks.some(function(c){ return !c.checked; })) miss.push('each acknowledgement');
         if (!v('fTyped')) miss.push('your typed full name');
         else if (v('fTyped').toLowerCase().replace(/\s+/g,' ') !== v('fName').toLowerCase().replace(/\s+/g,' ')) miss.push('a typed name that matches the name of the individual accepting');
+        if (!hasSig) miss.push('your drawn signature');
         var errEl = document.getElementById('err');
         if (miss.length){ errEl.innerHTML='<div class="err">Please provide: '+esc(miss.join(', '))+'.</div>'; return; }
         errEl.innerHTML='';
@@ -204,7 +220,8 @@
           'date': today(), 'timestamp': new Date().toISOString(),
           'typed-name': v('fTyped'), 'agreement-version': A.version, 'notices-version': A.noticesVersion,
           'access-individuals': v('fAccess'), 'instrument-6-3a': v('fInstr') || 'None',
-          'acknowledgements': ACKS.map(function(t){ return '[x] '+t; }).join('\n') };
+          'acknowledgements': ACKS.map(function(t){ return '[x] '+t; }).join('\n'),
+          'signature-png': (function(){ var sc=document.createElement('canvas'); sc.width=500; sc.height=Math.round(500*sigCanvas.height/sigCanvas.width); var c2=sc.getContext('2d'); c2.fillStyle='#fff'; c2.fillRect(0,0,sc.width,sc.height); c2.drawImage(sigCanvas,0,0,sc.width,sc.height); return sc.toDataURL('image/jpeg',0.8); })() };
         state.accepted = rec; save(state);
         var f = document.forms['nda'];
         Object.keys(rec).forEach(function(k){ if (f.elements[k]) f.elements[k].value = rec[k]; });

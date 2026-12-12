@@ -30,7 +30,8 @@
       row('Instrument relied on, s. 6.3(a)', r['instrument-6-3a'])+
       row('Email for notices', r.email)+ row('Address for notices', r.address)+
       row('Acknowledgements', r.acknowledgements)+
-      row('Signature (typed name)', r['typed-name'])+
+      (r['signature-png'] && String(r['signature-png']).indexOf('data:image')===0 ? '<tr><td style="padding:4px 14px 4px 0;vertical-align:top;font-weight:600;white-space:nowrap;">Signature</td><td style="padding:4px 0;vertical-align:top;"><img src="'+esc(r['signature-png'])+'" style="height:64px;display:block;border-bottom:1px solid #333;"></td></tr>' : '')+
+      row(r['signature-png'] ? 'Typed name' : 'Signature (typed name)', r['typed-name'])+
       row('Date and time of acceptance', r.timestamp)+
       row('IP address', r.ip || 'Recorded by the Company at submission')+
       row('Agreement version', r['agreement-version']||A.version)+

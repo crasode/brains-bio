@@ -8,7 +8,7 @@ No presentation or other investor material is hosted on this site. Materials are
 - executed.js: acknowledgement wording and the renderer for an accepted copy with its Acceptance Record.
 - records.html: internal tool. Load the Netlify Forms CSV export to produce an accepted copy for any signer. Records from before the Wall-Crossing Agreement render on the prior NDA.
 
-Acceptances submit to Netlify Forms (form name: "nda"): recipient type, entity, name, title, capacity, jurisdiction, eligibility category, individuals with access, instrument under s. 6.3(a), email, address, acknowledgements, typed name, timestamp and agreement version. Netlify stores the submitter IP with each submission. Honeypot field included.
+Acceptances submit to Netlify Forms (form name: "nda"): recipient type, entity, name, title, capacity, jurisdiction, eligibility category, individuals with access, instrument under s. 6.3(a), email, address, acknowledgements, typed name, drawn signature (signature-png, required), timestamp and agreement version. Netlify stores the submitter IP with each submission. Honeypot field included.
 
 ## Deploy (Netlify, git-backed)
 Every push to main auto-deploys. Publish directory: "." -- no build command.
